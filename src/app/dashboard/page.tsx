@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils";
-import { useUser, useFirestore, useCollection, useMemoFirebase, useFirebase } from "@/firebase";
+import { useUser, useFirestore, useCollectionOnce, useMemoFirebase, useFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { useProfile } from "@/hooks/use-profile";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -65,13 +65,18 @@ export default function DashboardPage() {
     return query(collection(firestore, "users"), where("companyId", "==", company.id));
   }, [firestore, company?.id]);
 
-  const { data: allInvoices, isLoading: isLoadingAllInvoices } = useCollection<Invoice>(allInvoicesQuery);
-  const { data: recentInvoices, isLoading: isLoadingRecentInvoices } = useCollection<Invoice>(invoicesQuery);
-  const { data: expenses, isLoading: isLoadingExpenses } = useCollection<Expense>(expensesQuery);
-  const { data: products, isLoading: isLoadingProducts } = useCollection<Product>(productsQuery);
-  const { data: sales, isLoading: isLoadingSales } = useCollection<Sale>(salesQuery);
-  const { data: posList, isLoading: isLoadingPos } = useCollection<PointOfSale>(posQuery);
-  const { data: usersList, isLoading: isLoadingUsers } = useCollection<UserProfile>(usersQuery);
+  // Requêtes ponctuelles (getDocs), pas d'écoute temps réel : ce sont des
+  // statistiques de tableau de bord qui n'ont pas besoin de se mettre à jour
+  // en direct à chaque vente/dépense/etc., et ouvrir 7 listeners onSnapshot
+  // simultanés (dont plusieurs sans limite, sur des collections qui ne font
+  // que grossir) épuisait rapidement le quota gratuit Firestore.
+  const { data: allInvoices, isLoading: isLoadingAllInvoices } = useCollectionOnce<Invoice>(allInvoicesQuery);
+  const { data: recentInvoices, isLoading: isLoadingRecentInvoices } = useCollectionOnce<Invoice>(invoicesQuery);
+  const { data: expenses, isLoading: isLoadingExpenses } = useCollectionOnce<Expense>(expensesQuery);
+  const { data: products, isLoading: isLoadingProducts } = useCollectionOnce<Product>(productsQuery);
+  const { data: sales, isLoading: isLoadingSales } = useCollectionOnce<Sale>(salesQuery);
+  const { data: posList, isLoading: isLoadingPos } = useCollectionOnce<PointOfSale>(posQuery);
+  const { data: usersList, isLoading: isLoadingUsers } = useCollectionOnce<UserProfile>(usersQuery);
 
   const isLoading = isProfileLoading || isLoadingAllInvoices || isLoadingRecentInvoices || isLoadingExpenses || isLoadingProducts || isLoadingSales || isLoadingPos || isLoadingUsers;
 

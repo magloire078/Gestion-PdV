@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { generateFinancialReport } from "@/ai/flows/generate-financial-reports";
 import { Loader2, Wand2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
+import { useUser, useFirestore, useCollectionOnce, useMemoFirebase } from "@/firebase";
 import { useProfile } from "@/hooks/use-profile";
 import { collection, query, where } from "firebase/firestore";
 import type { Invoice, Expense, Sale } from "@/lib/types";
@@ -34,9 +34,11 @@ export default function ReportsPage() {
     return query(collection(firestore, "sales"), where("companyId", "==", companyId));
   }, [firestore, companyId]);
 
-  const { data: invoices, isLoading: isLoadingInvoices } = useCollection<Omit<Invoice, 'id'>>(invoicesCollectionRef);
-  const { data: expenses, isLoading: isLoadingExpenses } = useCollection<Omit<Expense, 'id'>>(expensesCollectionRef);
-  const { data: sales, isLoading: isLoadingSales } = useCollection<Omit<Sale, 'id'>>(salesCollectionRef);
+  // Requêtes ponctuelles : ces données alimentent un rapport généré sur
+  // demande (bouton), pas besoin d'écoute temps réel en continu.
+  const { data: invoices, isLoading: isLoadingInvoices } = useCollectionOnce<Omit<Invoice, 'id'>>(invoicesCollectionRef);
+  const { data: expenses, isLoading: isLoadingExpenses } = useCollectionOnce<Omit<Expense, 'id'>>(expensesCollectionRef);
+  const { data: sales, isLoading: isLoadingSales } = useCollectionOnce<Omit<Sale, 'id'>>(salesCollectionRef);
 
   const onGenerate = async () => {
     if (!companyId) {
